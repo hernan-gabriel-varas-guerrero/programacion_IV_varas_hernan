@@ -25,6 +25,7 @@ import com.varas.shopapp.presentation.ui.admin.dashboard.DashboardScreen
 import com.varas.shopapp.presentation.ui.admin.orders.OrderAdminDetailScreen
 import com.varas.shopapp.presentation.ui.admin.orders.OrdersAdminScreen
 import com.varas.shopapp.presentation.ui.admin.products.ProductsAdminScreen
+import com.varas.shopapp.presentation.ui.admin.users.UsersAdminScreen
 import com.varas.shopapp.presentation.ui.auth.LoginScreen
 import com.varas.shopapp.presentation.ui.auth.RegisterScreen
 import com.varas.shopapp.presentation.ui.uipublic.cart.CartBottomSheet
@@ -341,23 +342,18 @@ private fun NavGraphContent(
                 )
             }
 
-            // Placeholder para M11 (misma estructura con AdminScaffold)
-            listOf(
-                Screen.AdminUsers.route      to "Usuarios",
-            ).forEach { (route, title) ->
-                composable(route) {
-                    AdminRoute(
-                        route           = route,
-                        title           = title,
-                        isAuthenticated = isAuthenticated,
-                        isStaff         = isStaff,
-                        authViewModel   = authViewModel,
-                        navController   = navController,
-                    ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("$title — próximo módulo", color = TextSecondary)
-                        }
-                    }
+            // ── ADMIN · USUARIOS (M11) ─────────────
+            composable(Screen.AdminUsers.route) {
+                AdminRoute(
+                    route           = Screen.AdminUsers.route,
+                    title           = "Usuarios",
+                    isAuthenticated = isAuthenticated,
+                    isStaff         = isStaff,
+                    authViewModel   = authViewModel,
+                    navController   = navController,
+                ) {
+                    val me by authViewModel.currentUser.collectAsState()
+                    UsersAdminScreen(currentUserId = me?.id)
                 }
             }
         }
