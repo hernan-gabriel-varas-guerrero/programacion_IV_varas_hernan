@@ -25,6 +25,15 @@ data class CategoryStatsDto(
     val total:    Int,
     val active:   Int,
     val inactive: Int,
+    // Detalle por categoría: opcional, por si el backend no lo envía.
+    val detail:   List<CategoryDetailDto>? = null,
+)
+
+data class CategoryDetailDto(
+    val id:   Int,
+    val name: String,
+    @SerializedName("num_products") val numProducts: Int,
+    @SerializedName("is_active")    val isActive:    Boolean,
 )
 
 // ── Mappers ───────────────────────────────────────────────────
