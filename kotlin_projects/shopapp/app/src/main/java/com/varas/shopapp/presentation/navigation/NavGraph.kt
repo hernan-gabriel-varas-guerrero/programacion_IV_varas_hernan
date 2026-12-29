@@ -1,7 +1,9 @@
 package com.varas.shopapp.presentation.navigation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -12,10 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.varas.shopapp.presentation.components.LoadingScreen
+import com.varas.shopapp.presentation.ui.admin.AdminScaffold
+import com.varas.shopapp.presentation.ui.admin.dashboard.DashboardScreen
 import com.varas.shopapp.presentation.ui.auth.LoginScreen
 import com.varas.shopapp.presentation.ui.auth.RegisterScreen
 import com.varas.shopapp.presentation.ui.uipublic.cart.CartBottomSheet
@@ -28,6 +33,7 @@ import com.varas.shopapp.presentation.ui.uipublic.product.ProductDetailScreen
 import com.varas.shopapp.presentation.viewmodel.AuthViewModel
 import com.varas.shopapp.presentation.viewmodel.CartViewModel
 import com.varas.shopapp.theme.Surface
+import com.varas.shopapp.theme.TextSecondary
 
 @Composable
 fun NavGraph(
@@ -132,7 +138,7 @@ private fun NavGraphContent(
         NavHost(
             navController    = navController,
             startDestination = startDestination,
-            modifier         = Modifier.padding(innerPadding),
+            modifier         = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
         ) {
 
             // ── LOGIN ───────────────────────────────
@@ -238,17 +244,42 @@ private fun NavGraphContent(
 
             // ── ADMIN (requiere staff) ─────────────
             composable(Screen.AdminDashboard.route) {
-                if (!isStaff) {
-                    LaunchedEffect(Unit) {
-                        navController.navigate(Screen.Home.route) {
-                            popUpTo(0)
+                AdminRoute(
+                    route           = Screen.AdminDashboard.route,
+                    title           = "Dashboard",
+                    isAuthenticated = isAuthenticated,
+                    isStaff         = isStaff,
+                    authViewModel   = authViewModel,
+                    navController   = navController,
+                ) {
+                    DashboardScreen(
+                        onNavigate = { route ->
+                            navController.navigate(route) { launchSingleTop = true }
+                        },
+                    )
+                }
+            }
+
+            // Placeholders para M8-M11 (misma estructura con AdminScaffold)
+            listOf(
+                Screen.AdminCategories.route to "Categorías",
+                Screen.AdminProducts.route   to "Productos",
+                Screen.AdminOrders.route     to "Pedidos",
+                Screen.AdminUsers.route      to "Usuarios",
+            ).forEach { (route, title) ->
+                composable(route) {
+                    AdminRoute(
+                        route           = route,
+                        title           = title,
+                        isAuthenticated = isAuthenticated,
+                        isStaff         = isStaff,
+                        authViewModel   = authViewModel,
+                        navController   = navController,
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("$title — próximo módulo", color = TextSecondary)
                         }
                     }
-                } else {
-                    ScreenWithLogout(
-                        title    = "Admin Dashboard — M7",
-                        onLogout = { authViewModel.logout() },
-                    )
                 }
             }
         }
@@ -282,6 +313,55 @@ fun ScreenWithLogout(
 
         Button(onClick = onLogout) {
             Text("Cerrar sesión")
+        }
+    }
+}
+
+
+/**
+ * Pantalla del panel de administración: aplica el guard de staff y envuelve el
+ * contenido con AdminScaffold (drawer + TopAppBar).
+ */
+@Composable
+private fun AdminRoute(
+    route:           String,
+    title:           String,
+    isAuthenticated: Boolean,
+    isStaff:         Boolean,
+    authViewModel:   AuthViewModel,
+    navController:   NavHostController,
+    content:         @Composable () -> Unit,
+) {
+    if (!isStaff) {
+        // Solo redirige a Home si hay sesión (un cliente que entra a /admin).
+        // Si la sesión se cerró, el efecto de NavGraph ya navega a Login.
+        if (isAuthenticated) {
+            LaunchedEffect(Unit) {
+                navController.navigate(Screen.Home.route) { popUpTo(0) }
+            }
+        }
+        return
+    }
+
+    val user by authViewModel.currentUser.collectAsState()
+
+    AdminScaffold(
+        currentRoute = route,
+        user         = user,
+        title        = title,
+        onNavClick   = { target ->
+            navController.navigate(target) {
+                popUpTo(Screen.AdminDashboard.route) { saveState = true }
+                launchSingleTop = true
+                restoreState    = true
+            }
+        },
+        onStoreClick = { navController.navigate(Screen.Home.route) },
+        // La navegación a Login la hace el LaunchedEffect(isAuthenticated) de NavGraph.
+        onLogout     = { authViewModel.logout() },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            content()
         }
     }
 }
