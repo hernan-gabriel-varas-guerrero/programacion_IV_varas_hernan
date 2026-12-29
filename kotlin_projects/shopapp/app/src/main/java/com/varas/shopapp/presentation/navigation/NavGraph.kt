@@ -22,6 +22,7 @@ import com.varas.shopapp.presentation.components.LoadingScreen
 import com.varas.shopapp.presentation.ui.admin.AdminScaffold
 import com.varas.shopapp.presentation.ui.admin.categories.CategoriesAdminScreen
 import com.varas.shopapp.presentation.ui.admin.dashboard.DashboardScreen
+import com.varas.shopapp.presentation.ui.admin.products.ProductsAdminScreen
 import com.varas.shopapp.presentation.ui.auth.LoginScreen
 import com.varas.shopapp.presentation.ui.auth.RegisterScreen
 import com.varas.shopapp.presentation.ui.uipublic.cart.CartBottomSheet
@@ -275,9 +276,22 @@ private fun NavGraphContent(
                 }
             }
 
-            // Placeholders para M9-M11 (misma estructura con AdminScaffold)
+            // ── ADMIN · PRODUCTOS (M9) ─────────────
+            composable(Screen.AdminProducts.route) {
+                AdminRoute(
+                    route           = Screen.AdminProducts.route,
+                    title           = "Productos",
+                    isAuthenticated = isAuthenticated,
+                    isStaff         = isStaff,
+                    authViewModel   = authViewModel,
+                    navController   = navController,
+                ) {
+                    ProductsAdminScreen()
+                }
+            }
+
+            // Placeholders para M10-M11 (misma estructura con AdminScaffold)
             listOf(
-                Screen.AdminProducts.route   to "Productos",
                 Screen.AdminOrders.route     to "Pedidos",
                 Screen.AdminUsers.route      to "Usuarios",
             ).forEach { (route, title) ->
@@ -374,7 +388,7 @@ private fun AdminRoute(
         // La navegación a Login la hace el LaunchedEffect(isAuthenticated) de NavGraph.
         onLogout     = { authViewModel.logout() },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             content()
         }
     }
