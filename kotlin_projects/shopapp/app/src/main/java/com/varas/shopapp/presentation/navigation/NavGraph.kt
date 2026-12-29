@@ -22,6 +22,8 @@ import com.varas.shopapp.presentation.components.LoadingScreen
 import com.varas.shopapp.presentation.ui.admin.AdminScaffold
 import com.varas.shopapp.presentation.ui.admin.categories.CategoriesAdminScreen
 import com.varas.shopapp.presentation.ui.admin.dashboard.DashboardScreen
+import com.varas.shopapp.presentation.ui.admin.orders.OrderAdminDetailScreen
+import com.varas.shopapp.presentation.ui.admin.orders.OrdersAdminScreen
 import com.varas.shopapp.presentation.ui.admin.products.ProductsAdminScreen
 import com.varas.shopapp.presentation.ui.auth.LoginScreen
 import com.varas.shopapp.presentation.ui.auth.RegisterScreen
@@ -34,6 +36,7 @@ import com.varas.shopapp.presentation.ui.uipublic.home.HomeScreen
 import com.varas.shopapp.presentation.ui.uipublic.product.ProductDetailScreen
 import com.varas.shopapp.presentation.viewmodel.AuthViewModel
 import com.varas.shopapp.presentation.viewmodel.CartViewModel
+import com.varas.shopapp.presentation.viewmodel.OrdersAdminViewModel
 import com.varas.shopapp.theme.Surface
 import com.varas.shopapp.theme.TextSecondary
 
@@ -290,9 +293,56 @@ private fun NavGraphContent(
                 }
             }
 
-            // Placeholders para M10-M11 (misma estructura con AdminScaffold)
+            // ── ADMIN · PEDIDOS (M10) ──────────────
+            composable(Screen.AdminOrders.route) {
+                AdminRoute(
+                    route           = Screen.AdminOrders.route,
+                    title           = "Pedidos",
+                    isAuthenticated = isAuthenticated,
+                    isStaff         = isStaff,
+                    authViewModel   = authViewModel,
+                    navController   = navController,
+                ) {
+                    OrdersAdminScreen(
+                        onOrderDetail = { id -> navController.navigate("admin/orders/$id") },
+                    )
+                }
+            }
+
+            // ── ADMIN · DETALLE DE PEDIDO (M10) ────
+            composable(
+                route     = "admin/orders/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getInt("id") ?: return@composable
+
+                if (!isStaff) {
+                    if (isAuthenticated) {
+                        LaunchedEffect(Unit) {
+                            navController.navigate(Screen.Home.route) { popUpTo(0) }
+                        }
+                    }
+                    return@composable
+                }
+
+                // Mismo ViewModel que la lista: el cambio de estado se refleja al volver
+                val listEntry = remember(backStackEntry) {
+                    runCatching { navController.getBackStackEntry(Screen.AdminOrders.route) }.getOrNull()
+                }
+                val ordersAdminVm: OrdersAdminViewModel = hiltViewModel(listEntry ?: backStackEntry)
+
+                // El detalle trae su propia TopAppBar con botón atrás y selector de estado
+                OrderAdminDetailScreen(
+                    orderId        = id,
+                    onBack         = { navController.popBackStack() },
+                    onStatusChange = { orderId, newStatus, onDone ->
+                        ordersAdminVm.changeStatus(orderId, newStatus, onDone)
+                    },
+                )
+            }
+
+            // Placeholder para M11 (misma estructura con AdminScaffold)
             listOf(
-                Screen.AdminOrders.route     to "Pedidos",
                 Screen.AdminUsers.route      to "Usuarios",
             ).forEach { (route, title) ->
                 composable(route) {
