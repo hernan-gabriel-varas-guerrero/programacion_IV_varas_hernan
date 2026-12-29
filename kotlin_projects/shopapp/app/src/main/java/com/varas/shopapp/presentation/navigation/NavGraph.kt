@@ -20,6 +20,7 @@ import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.varas.shopapp.presentation.components.LoadingScreen
 import com.varas.shopapp.presentation.ui.admin.AdminScaffold
+import com.varas.shopapp.presentation.ui.admin.categories.CategoriesAdminScreen
 import com.varas.shopapp.presentation.ui.admin.dashboard.DashboardScreen
 import com.varas.shopapp.presentation.ui.auth.LoginScreen
 import com.varas.shopapp.presentation.ui.auth.RegisterScreen
@@ -260,9 +261,22 @@ private fun NavGraphContent(
                 }
             }
 
-            // Placeholders para M8-M11 (misma estructura con AdminScaffold)
+            // ── ADMIN · CATEGORÍAS (M8) ────────────
+            composable(Screen.AdminCategories.route) {
+                AdminRoute(
+                    route           = Screen.AdminCategories.route,
+                    title           = "Categorías",
+                    isAuthenticated = isAuthenticated,
+                    isStaff         = isStaff,
+                    authViewModel   = authViewModel,
+                    navController   = navController,
+                ) {
+                    CategoriesAdminScreen()
+                }
+            }
+
+            // Placeholders para M9-M11 (misma estructura con AdminScaffold)
             listOf(
-                Screen.AdminCategories.route to "Categorías",
                 Screen.AdminProducts.route   to "Productos",
                 Screen.AdminOrders.route     to "Pedidos",
                 Screen.AdminUsers.route      to "Usuarios",
