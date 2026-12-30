@@ -25,9 +25,12 @@ import com.varas.shopapp.presentation.ui.admin.dashboard.DashboardScreen
 import com.varas.shopapp.presentation.ui.admin.orders.OrderAdminDetailScreen
 import com.varas.shopapp.presentation.ui.admin.orders.OrdersAdminScreen
 import com.varas.shopapp.presentation.ui.admin.products.ProductsAdminScreen
+import com.varas.shopapp.presentation.ui.admin.users.SendNotificationScreen
 import com.varas.shopapp.presentation.ui.admin.users.UsersAdminScreen
+import com.varas.shopapp.presentation.ui.auth.ForgotPasswordScreen
 import com.varas.shopapp.presentation.ui.auth.LoginScreen
 import com.varas.shopapp.presentation.ui.auth.RegisterScreen
+import com.varas.shopapp.presentation.ui.auth.ResetPasswordConfirmScreen
 import com.varas.shopapp.presentation.ui.uipublic.cart.CartBottomSheet
 import com.varas.shopapp.presentation.ui.client.orders.OrderDetailScreen
 import com.varas.shopapp.presentation.ui.client.orders.OrdersScreen
@@ -157,6 +160,7 @@ private fun NavGraphContent(
                         }
                     },
                     onNavigateToRegister = { navController.navigate(Screen.Register.route) },
+                    onForgotPassword     = { navController.navigate(Screen.ForgotPassword.route) },
                     viewModel            = authViewModel,
                 )
             }
@@ -172,6 +176,25 @@ private fun NavGraphContent(
                     },
                     onNavigateToLogin = { navController.popBackStack() },
                     viewModel         = authViewModel,
+                )
+            }
+
+            // ── RECUPERACIÓN DE CONTRASEÑA ──────────
+            composable(Screen.ForgotPassword.route) {
+                ForgotPasswordScreen(
+                    onBack        = { navController.popBackStack() },
+                    onGoToConfirm = { navController.navigate(Screen.ResetPasswordConfirm.route) },
+                )
+            }
+
+            composable(Screen.ResetPasswordConfirm.route) {
+                ResetPasswordConfirmScreen(
+                    onBack         = { navController.popBackStack() },
+                    onResetSuccess = {
+                        navController.navigate(Screen.Login.route) {
+                            popUpTo(Screen.Login.route) { inclusive = true }
+                        }
+                    },
                 )
             }
 
@@ -242,9 +265,23 @@ private fun NavGraphContent(
                     ProfileScreen(
                         // logout() limpia la sesión; la navegación a Login la hace
                         // el LaunchedEffect(isAuthenticated) de este NavGraph.
-                        onLogout = { authViewModel.logout() },
+                        onLogout           = { authViewModel.logout() },
+                        onSendNotification = { navController.navigate(Screen.SendNotification.route) },
                     )
                 }
+            }
+
+            // ── NOTIFICACIONES DE STAFF ────────────
+            composable(Screen.SendNotification.route) {
+                if (!isStaff) {
+                    if (isAuthenticated) {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    }
+                    return@composable
+                }
+                SendNotificationScreen(
+                    onBack = { navController.popBackStack() },
+                )
             }
 
             // ── ADMIN (requiere staff) ─────────────
