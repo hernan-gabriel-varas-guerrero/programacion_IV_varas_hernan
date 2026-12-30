@@ -1,15 +1,19 @@
 package com.varas.shopapp.presentation.ui.client.profile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,8 +25,9 @@ import com.varas.shopapp.theme.*
 
 @Composable
 fun ProfileScreen(
-    onLogout:  () -> Unit,
-    viewModel: ProfileViewModel = hiltViewModel(),
+    onLogout:           () -> Unit,
+    onSendNotification: () -> Unit = {},
+    viewModel:          ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -143,6 +148,37 @@ fun ProfileScreen(
                                 }
                                 if (i < 3) HorizontalDivider(color = BorderLight, thickness = 0.5.dp)
                             }
+                        }
+                    }
+
+                    // ── Enviar notificación (solo staff) ──────────────
+                    if (profile?.isStaff == true) {
+                        Spacer(Modifier.height(16.dp))
+                        Surface(
+                            color    = Surface,
+                            shape    = MaterialTheme.shapes.large,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            ListItem(
+                                headlineContent   = {
+                                    Text("Enviar notificación", fontWeight = FontWeight.Medium, color = TextPrimary)
+                                },
+                                supportingContent = {
+                                    Text("Envía un correo a uno o todos los usuarios", color = TextSecondary)
+                                },
+                                leadingContent    = {
+                                    Icon(Icons.Default.Send, contentDescription = null, tint = Accent)
+                                },
+                                trailingContent   = {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowForward,
+                                        contentDescription = null,
+                                        tint = TextFaint,
+                                    )
+                                },
+                                colors   = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                modifier = Modifier.clickable(onClick = onSendNotification),
+                            )
                         }
                     }
 

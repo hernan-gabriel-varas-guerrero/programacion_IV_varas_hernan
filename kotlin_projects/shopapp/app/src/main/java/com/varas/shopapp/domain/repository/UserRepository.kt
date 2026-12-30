@@ -1,6 +1,7 @@
 package com.varas.shopapp.domain.repository
 
 import android.net.Uri
+import com.varas.shopapp.domain.model.NotificationResult
 import com.varas.shopapp.domain.model.User
 import com.varas.shopapp.domain.model.UserPayload
 
@@ -23,4 +24,11 @@ interface UserRepository {
 
     /** Sube o reemplaza el avatar. Devuelve la URL absoluta resultante. */
     suspend fun uploadAvatar(uri: Uri): Result<String>
+
+    // ── Notificaciones de staff ───────────────────────────────────────────────
+    suspend fun sendNotification(
+        subject: String,
+        message: String,
+        userId:  Int? = null,
+    ): Result<NotificationResult>
 }

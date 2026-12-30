@@ -3,9 +3,11 @@ package com.varas.shopapp.data.repository
 import android.content.Context
 import android.net.Uri
 import com.varas.shopapp.data.remote.api.UserApi
+import com.varas.shopapp.data.remote.dto.SendNotificationDto
 import com.varas.shopapp.data.remote.dto.toDomain
 import com.varas.shopapp.data.remote.dto.toRequest
 import com.varas.shopapp.data.remote.parseApiError
+import com.varas.shopapp.domain.model.NotificationResult
 import com.varas.shopapp.domain.model.User
 import com.varas.shopapp.domain.model.UserPayload
 import com.varas.shopapp.domain.repository.UserRepository
@@ -89,6 +91,18 @@ class UserRepositoryImpl @Inject constructor(
             // toDomain() ya convierte la ruta relativa en URL absoluta
             response.body()?.toDomain()?.avatarUrl
                 ?: error("El servidor no devolvió una URL de avatar")
+        } else throw parseApiError(response.code(), response.errorBody())
+    }
+
+    override suspend fun sendNotification(
+        subject: String,
+        message: String,
+        userId:  Int?,
+    ): Result<NotificationResult> = runCatching {
+        val response = api.sendNotification(SendNotificationDto(subject, message, userId))
+        if (response.isSuccessful) {
+            val dto = response.body() ?: error("Respuesta vacía del servidor")
+            NotificationResult(dto.detail, dto.sent, dto.failed)
         } else throw parseApiError(response.code(), response.errorBody())
     }
 }
