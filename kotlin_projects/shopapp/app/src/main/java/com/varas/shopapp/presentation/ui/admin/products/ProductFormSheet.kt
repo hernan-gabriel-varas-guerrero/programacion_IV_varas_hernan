@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,7 @@ fun ProductFormSheet(
     formState:  ProductFormState,
     onSave:     (ProductPayload) -> Unit,
     onDismiss:  () -> Unit,
+    onImageUpdated: (String) -> Unit = {},
 ) {
     val isEdit = initial != null
 
@@ -83,6 +85,20 @@ fun ProductFormSheet(
                 fontWeight = FontWeight.Bold,
                 color      = TextPrimary,
             )
+
+            // ── Imagen del producto (solo al editar) ─────────────────────
+            if (isEdit && initial != null) {
+                ProductImageSection(
+                    productId       = initial.id,
+                    currentImageUrl = initial.imageUrl,
+                    isStaff         = true,          // solo staff llega hasta aquí
+                    onImageUpdated  = onImageUpdated,
+                    modifier        = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .clip(MaterialTheme.shapes.medium),
+                )
+            }
 
             if (formState is ProductFormState.Error) {
                 Surface(

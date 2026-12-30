@@ -240,10 +240,9 @@ private fun NavGraphContent(
                     }
                 } else {
                     ProfileScreen(
-                        authViewModel = authViewModel,
-                        // La navegación a Login la hace el LaunchedEffect(isAuthenticated)
-                        // en cuanto logout() limpia la sesión.
-                        onLogout      = {},
+                        // logout() limpia la sesión; la navegación a Login la hace
+                        // el LaunchedEffect(isAuthenticated) de este NavGraph.
+                        onLogout = { authViewModel.logout() },
                     )
                 }
             }

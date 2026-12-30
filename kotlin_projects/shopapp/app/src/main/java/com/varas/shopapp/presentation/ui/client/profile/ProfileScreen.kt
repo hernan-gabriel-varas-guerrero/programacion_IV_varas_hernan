@@ -3,7 +3,6 @@ package com.varas.shopapp.presentation.ui.client.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Logout
@@ -14,163 +13,180 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.varas.shopapp.presentation.viewmodel.AuthViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.varas.shopapp.presentation.components.ErrorScreen
+import com.varas.shopapp.presentation.components.LoadingScreen
+import com.varas.shopapp.presentation.viewmodel.ProfileViewModel
 import com.varas.shopapp.theme.*
 
 @Composable
 fun ProfileScreen(
-    authViewModel: AuthViewModel,
-    onLogout:      () -> Unit,
+    onLogout:  () -> Unit,
+    viewModel: ProfileViewModel = hiltViewModel(),
 ) {
-    val user by authViewModel.currentUser.collectAsState()
+    val state by viewModel.state.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showConfirm by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Background)
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-    ) {
-        // ── Avatar y nombre ───────────────────────────────────
-        Column(
-            modifier            = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .background(
-                        brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                            listOf(Accent, AccentLight),
-                        ),
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text       = user?.username?.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                    fontSize   = 36.sp,
-                    fontWeight = FontWeight.Bold,
-                    color      = AccentOnDark,
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text       = user?.username ?: "—",
-                style      = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color      = TextPrimary,
-            )
-            Text(
-                text  = user?.email ?: "—",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-            )
-            Spacer(Modifier.height(8.dp))
-            if (user?.isStaff == true) {
-                Surface(
-                    color = Accent.copy(alpha = 0.15f),
-                    shape = MaterialTheme.shapes.extraSmall,
-                ) {
-                    Text(
-                        text          = "Staff",
-                        color         = Accent,
-                        fontSize      = 11.sp,
-                        fontWeight    = FontWeight.Bold,
-                        modifier      = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        letterSpacing = 0.8.sp,
-                    )
-                }
-            }
+    LaunchedEffect(Unit) {
+        viewModel.snackbar.collect { message ->
+            snackbarHostState.showSnackbar(message)
         }
+    }
 
-        // ── Info del usuario ──────────────────────────────────
-        Surface(
-            color    = Surface,
-            shape    = MaterialTheme.shapes.large,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text          = "Información de la cuenta",
-                    style         = MaterialTheme.typography.labelSmall,
-                    color         = TextSecondary,
-                    letterSpacing = 0.8.sp,
-                    modifier      = Modifier.padding(bottom = 12.dp),
-                )
+    Scaffold(
+        snackbarHost        = { SnackbarHost(snackbarHostState) },
+        containerColor      = Background,
+        contentWindowInsets = WindowInsets(0.dp),
+    ) { padding ->
+        val profile = state.profile
 
-                listOf(
-                    "ID de usuario" to (user?.id?.toString() ?: "—"),
-                    "Usuario"       to (user?.username ?: "—"),
-                    "Email"         to (user?.email ?: "—"),
-                    "Rol"           to (if (user?.isStaff == true) "Administrador" else "Cliente"),
-                ).forEachIndexed { i, (label, value) ->
-                    Row(
-                        modifier              = Modifier
+        when {
+            state.isLoading && profile == null ->
+                Box(Modifier.padding(padding)) { LoadingScreen("Cargando perfil...") }
+
+            state.error != null && profile == null ->
+                Box(Modifier.padding(padding)) {
+                    ErrorScreen(state.error!!, onRetry = viewModel::loadProfile)
+                }
+
+            else -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .background(Background)
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                ) {
+                    // ── Avatar y nombre ───────────────────────────────
+                    Column(
+                        modifier            = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .padding(vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        AvatarSection(
+                            avatarUrl       = state.avatarUrl,
+                            username        = profile?.username ?: "",
+                            isUploading     = state.isUploading,
+                            onImageSelected = { uri -> viewModel.uploadAvatar(uri) },
+                        )
+                        Spacer(Modifier.height(16.dp))
                         Text(
-                            text  = label,
+                            text       = profile?.username ?: "—",
+                            style      = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color      = TextPrimary,
+                        )
+                        Text(
+                            text  = profile?.email ?: "—",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,
                         )
-                        Text(
-                            text       = value,
-                            style      = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color      = TextPrimary,
-                        )
+                        Spacer(Modifier.height(8.dp))
+                        if (profile?.isStaff == true) {
+                            Surface(
+                                color = Accent.copy(alpha = 0.15f),
+                                shape = MaterialTheme.shapes.extraSmall,
+                            ) {
+                                Text(
+                                    text          = "Staff",
+                                    color         = Accent,
+                                    fontSize      = 11.sp,
+                                    fontWeight    = FontWeight.Bold,
+                                    modifier      = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                    letterSpacing = 0.8.sp,
+                                )
+                            }
+                        }
                     }
-                    if (i < 3) HorizontalDivider(color = BorderLight, thickness = 0.5.dp)
+
+                    // ── Info del usuario ──────────────────────────────
+                    Surface(
+                        color    = Surface,
+                        shape    = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text          = "Información de la cuenta",
+                                style         = MaterialTheme.typography.labelSmall,
+                                color         = TextSecondary,
+                                letterSpacing = 0.8.sp,
+                                modifier      = Modifier.padding(bottom = 12.dp),
+                            )
+
+                            listOf(
+                                "ID de usuario" to (profile?.id?.toString() ?: "—"),
+                                "Usuario"       to (profile?.username ?: "—"),
+                                "Email"         to (profile?.email ?: "—"),
+                                "Rol"           to (if (profile?.isStaff == true) "Administrador" else "Cliente"),
+                            ).forEachIndexed { i, (label, value) ->
+                                Row(
+                                    modifier              = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text  = label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextSecondary,
+                                    )
+                                    Text(
+                                        text       = value,
+                                        style      = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color      = TextPrimary,
+                                    )
+                                }
+                                if (i < 3) HorizontalDivider(color = BorderLight, thickness = 0.5.dp)
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+
+                    // ── Botón cerrar sesión ───────────────────────────
+                    OutlinedButton(
+                        onClick  = { showConfirm = true },
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        colors   = ButtonDefaults.outlinedButtonColors(contentColor = Error),
+                        border   = ButtonDefaults.outlinedButtonBorder.copy(
+                            brush = androidx.compose.ui.graphics.SolidColor(Error.copy(alpha = 0.5f)),
+                        ),
+                        shape    = MaterialTheme.shapes.medium,
+                    ) {
+                        Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Cerrar sesión", fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
+    }
 
-        Spacer(Modifier.height(24.dp))
-
-        // ── Botón cerrar sesión ───────────────────────────────
-        var showConfirm by remember { mutableStateOf(false) }
-
-        OutlinedButton(
-            onClick  = { showConfirm = true },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors   = ButtonDefaults.outlinedButtonColors(contentColor = Error),
-            border   = ButtonDefaults.outlinedButtonBorder.copy(
-                brush = androidx.compose.ui.graphics.SolidColor(Error.copy(alpha = 0.5f)),
-            ),
-            shape    = MaterialTheme.shapes.medium,
-        ) {
-            Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Cerrar sesión", fontWeight = FontWeight.SemiBold)
-        }
-
-        if (showConfirm) {
-            AlertDialog(
-                onDismissRequest = { showConfirm = false },
-                title            = { Text("¿Cerrar sesión?", color = TextPrimary) },
-                text             = { Text("Tu sesión se cerrará en este dispositivo.", color = TextSecondary) },
-                confirmButton    = {
-                    TextButton(onClick = {
-                        showConfirm = false
-                        authViewModel.logout()
-                        onLogout()
-                    }) {
-                        Text("Cerrar sesión", color = Error, fontWeight = FontWeight.Bold)
-                    }
-                },
-                dismissButton    = {
-                    TextButton(onClick = { showConfirm = false }) {
-                        Text("Cancelar", color = TextSecondary)
-                    }
-                },
-                containerColor   = Surface,
-                shape            = MaterialTheme.shapes.large,
-            )
-        }
+    if (showConfirm) {
+        AlertDialog(
+            onDismissRequest = { showConfirm = false },
+            title            = { Text("¿Cerrar sesión?", color = TextPrimary) },
+            text             = { Text("Tu sesión se cerrará en este dispositivo.", color = TextSecondary) },
+            confirmButton    = {
+                TextButton(onClick = {
+                    showConfirm = false
+                    onLogout()
+                }) {
+                    Text("Cerrar sesión", color = Error, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton    = {
+                TextButton(onClick = { showConfirm = false }) {
+                    Text("Cancelar", color = TextSecondary)
+                }
+            },
+            containerColor   = Surface,
+            shape            = MaterialTheme.shapes.large,
+        )
     }
 }

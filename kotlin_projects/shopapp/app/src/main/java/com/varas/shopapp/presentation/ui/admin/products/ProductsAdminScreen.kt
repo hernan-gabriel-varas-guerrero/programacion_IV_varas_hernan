@@ -184,9 +184,13 @@ fun ProductsAdminScreen(
     // ── Bottom Sheet: formulario crear / editar ────────────────────
     if (showForm) {
         ProductFormSheet(
-            initial    = editTarget,
+            // Se toma el producto de la lista para que la imagen se vea actualizada tras subirla
+            initial    = editTarget?.let { t -> state.products.find { it.id == t.id } ?: t },
             categories = categories,
             formState  = formState,
+            onImageUpdated = { url ->
+                editTarget?.let { viewModel.setProductImage(it.id, url) }
+            },
             onSave     = { payload ->
                 val target = editTarget
                 if (target != null) viewModel.updateProduct(target.id, payload)

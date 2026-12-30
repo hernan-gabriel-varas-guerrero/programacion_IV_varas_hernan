@@ -1,5 +1,6 @@
 package com.varas.shopapp.domain.repository
 
+import android.net.Uri
 import com.varas.shopapp.domain.model.User
 import com.varas.shopapp.domain.model.UserPayload
 
@@ -16,4 +17,10 @@ interface UserRepository {
     suspend fun deleteUser(id: Int): Result<Unit>
     suspend fun toggleActive(id: Int): Result<Boolean>
     suspend fun getStats(): Result<Map<String, Int>>
+
+    /** Obtiene el perfil del usuario autenticado. */
+    suspend fun getProfile(): Result<User>
+
+    /** Sube o reemplaza el avatar. Devuelve la URL absoluta resultante. */
+    suspend fun uploadAvatar(uri: Uri): Result<String>
 }

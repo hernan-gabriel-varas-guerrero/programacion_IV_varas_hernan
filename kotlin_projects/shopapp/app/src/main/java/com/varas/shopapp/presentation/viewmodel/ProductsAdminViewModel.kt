@@ -204,6 +204,15 @@ class ProductsAdminViewModel @Inject constructor(
         }
     }
 
+    // Tras subir una imagen, actualiza el producto en la lista sin recargarla
+    fun setProductImage(id: Int, imageUrl: String) {
+        _state.update { st ->
+            st.copy(products = st.products.map { p ->
+                if (p.id == id) p.copy(imageUrl = imageUrl) else p
+            })
+        }
+    }
+
     fun resetFormState() {
         _formState.value = ProductFormState.Idle
     }
