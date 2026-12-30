@@ -1,20 +1,27 @@
 package com.varas.shopapp.data.repository
 
+import android.content.Context
+import android.net.Uri
 import com.varas.shopapp.data.remote.api.ProductApi
 import com.varas.shopapp.data.remote.dto.RestockRequestDto
 import com.varas.shopapp.data.remote.dto.toDomain
 import com.varas.shopapp.data.remote.dto.toRequest
 import com.varas.shopapp.data.remote.parseApiError
+import com.varas.shopapp.data.remote.resolveMediaUrl
 import com.varas.shopapp.domain.model.Product
 import com.varas.shopapp.domain.model.ProductFilters
 import com.varas.shopapp.domain.model.ProductPayload
 import com.varas.shopapp.domain.repository.ProductRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class ProductRepositoryImpl @Inject constructor(
     private val api: ProductApi,
+    @ApplicationContext private val context: Context,
 ) : ProductRepository {
 
     override suspend fun getProducts(filters: ProductFilters): Result<Pair<List<Product>, Int>> =
@@ -78,6 +85,17 @@ class ProductRepositoryImpl @Inject constructor(
                 "total_stock"    to (s.totalStock ?: 0),
                 "out_of_stock"   to s.outOfStock,
             )
+        } else throw parseApiError(response.code(), response.errorBody())
+    }
+
+    override suspend fun uploadProductImage(id: Int, uri: Uri): Result<String> = runCatching {
+        // Leer el archivo fuera del hilo principal
+        val part     = withContext(Dispatchers.IO) { uri.toMultipart(context, fieldName = "image") }
+        val response = api.uploadProductImage(id, part)
+        if (response.isSuccessful) {
+            // El backend devuelve una ruta relativa: se convierte en URL absoluta para Coil
+            resolveMediaUrl(response.body()?.imageUrl)
+                ?: error("El servidor no devolvió una URL de imagen")
         } else throw parseApiError(response.code(), response.errorBody())
     }
 }

@@ -1,5 +1,7 @@
 package com.varas.shopapp.data.repository
 
+import android.content.Context
+import android.net.Uri
 import com.varas.shopapp.data.remote.api.UserApi
 import com.varas.shopapp.data.remote.dto.toDomain
 import com.varas.shopapp.data.remote.dto.toRequest
@@ -7,12 +9,16 @@ import com.varas.shopapp.data.remote.parseApiError
 import com.varas.shopapp.domain.model.User
 import com.varas.shopapp.domain.model.UserPayload
 import com.varas.shopapp.domain.repository.UserRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class UserRepositoryImpl @Inject constructor(
     private val api: UserApi,
+    @ApplicationContext private val context: Context,
 ) : UserRepository {
 
     override suspend fun getUsers(
@@ -67,6 +73,22 @@ class UserRepositoryImpl @Inject constructor(
                 "inactive" to s.inactive,
                 "staff"    to s.staff,
             )
+        } else throw parseApiError(response.code(), response.errorBody())
+    }
+
+    override suspend fun getProfile(): Result<User> = runCatching {
+        val response = api.getProfile()
+        if (response.isSuccessful) response.body()!!.toDomain()
+        else throw parseApiError(response.code(), response.errorBody())
+    }
+
+    override suspend fun uploadAvatar(uri: Uri): Result<String> = runCatching {
+        val part     = withContext(Dispatchers.IO) { uri.toMultipart(context, fieldName = "avatar") }
+        val response = api.uploadAvatar(part)
+        if (response.isSuccessful) {
+            // toDomain() ya convierte la ruta relativa en URL absoluta
+            response.body()?.toDomain()?.avatarUrl
+                ?: error("El servidor no devolvió una URL de avatar")
         } else throw parseApiError(response.code(), response.errorBody())
     }
 }

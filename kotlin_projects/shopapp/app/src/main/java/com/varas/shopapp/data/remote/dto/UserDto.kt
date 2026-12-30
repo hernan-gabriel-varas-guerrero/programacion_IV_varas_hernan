@@ -1,6 +1,7 @@
 package com.varas.shopapp.data.remote.dto
 
 import com.google.gson.annotations.SerializedName
+import com.varas.shopapp.data.remote.resolveMediaUrl
 import com.varas.shopapp.domain.model.User
 import com.varas.shopapp.domain.model.UserPayload
 
@@ -12,8 +13,9 @@ data class UserDto(
     @SerializedName("last_name")   val lastName:   String,
     @SerializedName("is_staff")    val isStaff:    Boolean,
     @SerializedName("is_active")   val isActive:   Boolean,
-    @SerializedName("date_joined") val dateJoined: String,
+    @SerializedName("date_joined") val dateJoined: String? = null,
     @SerializedName("num_orders")  val numOrders:  Int,
+    @SerializedName("avatar_url")  val avatarUrl:  String? = null,
 )
 
 data class UserRequestDto(
@@ -50,6 +52,7 @@ fun UserDto.toDomain() = User(
     isActive   = isActive,
     dateJoined = dateJoined,
     numOrders  = numOrders,
+    avatarUrl  = resolveMediaUrl(avatarUrl),   // ruta relativa → URL absoluta
 )
 
 fun UserPayload.toRequest() = UserRequestDto(
