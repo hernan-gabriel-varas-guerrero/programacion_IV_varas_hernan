@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.varas.shopapp.domain.model.LoggedUser
+import com.varas.shopapp.presentation.components.STUDENT_FULL_NAME
 import com.varas.shopapp.theme.*
 import kotlinx.coroutines.launch
 
@@ -130,6 +131,13 @@ private fun AdminDrawerContent(
                 text  = "Panel de administración",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text       = STUDENT_FULL_NAME,
+                style      = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color      = TextPrimary,
             )
         }
 

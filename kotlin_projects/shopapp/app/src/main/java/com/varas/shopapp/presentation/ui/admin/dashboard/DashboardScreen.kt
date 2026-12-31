@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.varas.shopapp.domain.model.OrderStatus
 import com.varas.shopapp.presentation.components.LoadingScreen
+import com.varas.shopapp.presentation.components.STUDENT_FULL_NAME
 import com.varas.shopapp.presentation.components.orderStatusColor
 import com.varas.shopapp.presentation.viewmodel.DashboardStats
 import com.varas.shopapp.presentation.viewmodel.DashboardUiState
@@ -89,6 +90,12 @@ private fun DashboardContent(
                         style      = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color      = TextPrimary,
+                    )
+                    Text(
+                        text       = STUDENT_FULL_NAME,
+                        style      = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color      = TextSecondary,
                     )
                     Text(
                         text  = "Actualizado: $timeStr",

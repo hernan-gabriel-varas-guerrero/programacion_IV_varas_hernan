@@ -19,6 +19,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
 import com.varas.shopapp.presentation.components.LoadingScreen
+import com.varas.shopapp.presentation.components.StudentBar
 import com.varas.shopapp.presentation.ui.admin.AdminScaffold
 import com.varas.shopapp.presentation.ui.admin.categories.CategoriesAdminScreen
 import com.varas.shopapp.presentation.ui.admin.dashboard.DashboardScreen
@@ -115,6 +116,8 @@ private fun NavGraphContent(
 
     Scaffold(
         containerColor = Surface,
+        // Nombre del estudiante en Inicio, Catálogo, Pedidos y Perfil
+        topBar = { if (showBottomBar) StudentBar() },
         snackbarHost   = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
