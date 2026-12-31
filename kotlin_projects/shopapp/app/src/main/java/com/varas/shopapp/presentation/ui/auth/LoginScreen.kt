@@ -65,6 +65,13 @@ fun LoginScreen(
                 color = TextSecondary,
                 style = MaterialTheme.typography.bodyMedium,
             )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text       = STUDENT_FULL_NAME,
+                color      = TextPrimary,
+                style      = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
             Spacer(Modifier.height(40.dp))
 
             Surface(
